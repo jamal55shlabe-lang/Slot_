@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ليالي شام للسلوت</title>
+
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#d4af37" />
+  <link rel="icon" type="image/png" href="assets/icon-192.png" />
+  <link rel="apple-touch-icon" href="assets/icon-192.png" />
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root { --bg:#0d0d12; --card:#171722; --gold:#d4af37; --text:#f4f4f8; --muted:#9aa0b2; }
+    * { box-sizing:border-box; font-family:system-ui,-apple-system,sans-serif; }
+    body { margin:0; background:var(--bg); color:var(--text); padding:14px; }
+    .wrap { max-width:540px; margin:0 auto; display:grid; gap:12px; }
+    .card { background:var(--card); border:1px solid #2b2b3d; border-radius:14px; padding:14px; }
+    .brand { display:flex; align-items:center; gap:10px; }
+    .brand img { width:54px; height:54px; border-radius:12px; object-fit:cover; border:1px solid var(--gold); }
+    .row { display:flex; gap:8px; flex-wrap:wrap; }
+    input, select, button { width:100%; padding:10px; border-radius:10px; border:1px solid #38384f; background:#101018; color:var(--text); }
+    button { background:var(--gold); color:#111; font-weight:700; border:none; cursor:pointer; }
+    button.sec { background:#252538; color:var(--text); border:1px solid #3c3c56; }
+    .tabs { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px; }
+    .qr { max-width:190px; border-radius:10px; display:block; margin:8px auto; border:1px solid #333; background:#fff; padding:4px; }
+    .stats { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; text-align:center; }
+    .stat { background:#101018; padding:10px; border-radius:10px; border:1px solid #262638; }
+    .msg { font-size:13px; color:#ffd86b; min-height:18px; margin-top:6px; word-break:break-word; }
+    .muted { color:var(--muted); font-size:12px; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- الهوية -->
+  <div class="card brand">
+    <img src="assets/logo.png" alt="شعار ليالي شام للسلوت" onerror="this.src='assets/icon-192.png'" />
+    <div>
+      <h2 style="margin:0;font-size:18px">ليالي شام للسلوت</h2>
+      <div class="muted" id="session-info">غير مسجّل دخول</div>
+    </div>
+  </div>
+
+  <!-- تسجيل الدخول / إنشاء حساب -->
+  <div class="card" id="auth-card">
+    <h3 style="margin:0 0 8px">الدخول أو إنشاء حساب</h3>
+    <div class="row" style="margin-bottom:8px">
+      <input id="email" type="email" placeholder="البريد الإلكتروني" />
+      <input id="password" type="password" placeholder="كلمة المرور" />
+    </div>
+    <div class="row">
+      <button type="button" onclick="signIn()">دخول</button>
+      <button type="button" class="sec" onclick="signUp()">حساب جديد</button>
+    </div>
+    <div class="msg" id="auth-msg"></div>
+  </div>
+
+  <!-- الأرصدة -->
+  <div class="card stats">
+    <div class="stat"><div class="muted">الرمز</div><strong id="acc-code">—</strong></div>
+    <div class="stat"><div class="muted">كوينز</div><strong id="acc-coins">0</strong></div>
+    <div class="stat"><div class="muted">ألماس</div><strong id="acc-gems">0</strong></div>
+  </div>
+
+  <!-- الدوران -->
+  <div class="card">
+    <h3 style="margin:0 0 8px">الدوران الآمن</h3>
+    <div class="row" style="margin-bottom:8px">
+      <input id="bet" type="number" min="1" value="10" placeholder="قيمة الرهان" />
+      <input id="multiplier" type="number" min="0" step="0.5" value="1" placeholder="المضاعف" />
+    </div>
+    <button type="button" onclick="spinSlot()">دوران (spin_slot_secure)</button>
+    <div class="msg" id="spin-msg"></div>
+  </div>
+
+  <!-- الشحن (شام كاش + USDT) -->
+  <div class="card">
+    <h3 style="margin:0 0 8px">شحن الرصيد</h3>
+    <div class="tabs">
+      <button type="button" class="sec" onclick="switchTopup('sham_cash')">شام كاش</button>
+      <button type="button" class="sec" onclick="switchTopup('usdt')">USDT</button>
+    </div>
+    <div id="topup-details"></div>
+    <input id="topup-ref" type="text" placeholder="رقم العملية أو TxID" style="margin-top:8px" />
+    <button type="button" style="margin-top:8px" onclick="submitTopupRef()">تأكيد إرسال المرجع</button>
+    <div class="msg" id="topup-msg"></div>
+  </div>
+
+  <!-- طلب السحب -->
+  <div class="card">
+    <h3 style="margin:0 0 8px">طلب سحب (WD)</h3>
+    <div class="row" style="margin-bottom:8px">
+      <input id="wd-amount" type="number" min="1" placeholder="المبلغ" />
+      <select id="wd-method">
+        <option value="sham_cash">شام كاش</option>
+        <option value="usdt">USDT</option>
+      </select>
+    </div>
+    <input id="wd-wallet" type="text" placeholder="عنوان محفظتك أو حسابك" style="margin-bottom:8px" />
+    <input id="wd-barcode" type="file" accept="image/*" style="margin-bottom:8px" />
+    <button type="button" onclick="requestWithdraw()">إرسال طلب السحب</button>
+    <div class="msg" id="wd-msg"></div>
+  </div>
+
+  <!-- لوحة الإدارة (100) -->
+  <div class="card" id="admin-card" style="display:none">
+    <h3 style="margin:0 0 8px">إدارة الحساب (100)</h3>
+    <div class="row" style="margin-bottom:8px">
+      <input id="target-code" type="text" placeholder="رمز اللاعب المستهدف" />
+      <input id="topup-coins" type="number" min="1" placeholder="عدد الكوينز" />
+    </div>
+    <button type="button" onclick="adminTopup()" style="margin-bottom:12px">شحن لاعب (admin_or_agent_topup)</button>
+
+    <div class="row" style="margin-bottom:8px">
+      <input id="wd-code" type="text" placeholder="رقم السحب WD-..." />
+      <input id="wd-note" type="text" placeholder="ملاحظة المراجعة" />
+    </div>
+    <div class="row">
+      <button type="button" onclick="reviewWithdraw(true)">اعتماد السحب</button>
+      <button type="button" class="sec" onclick="reviewWithdraw(false)">رفض السحب</button>
+    </div>
+    <div class="msg" id="admin-msg"></div>
+  </div>
+
+  <button type="button" class="sec" onclick="signOut()">تسجيل الخروج</button>
+</div>
+
+<script>
+  const SUPABASE_URL = 'https://hsohgvhksalnryzzgegz.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_uuP_ivX2K5a5ZXOdRMAT1Q_Tijvo3Pf';
+  const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  const TOPUP_METHODS = {
+    sham_cash: {
+      title: 'حساب شام كاش الرسمي',
+      address: '019d74f6f7fa7a74f863041647495fc8',
+      info: 'معرّف/رمز الاستلام: 019d74f6f7fa7a74f863041647495fc8',
+      qr: 'assets/shamcash-qr.png',
+      note: 'أرسل مرجع العملية ثم انتظر تأكيد الإدارة (100).'
+    },
+    usdt: {
+      title: 'محفظة USDT الرسمية (TRON TRC20)',
+      address: 'TMcCwQT1efKyemptLtrcp8xTrbhGuT1dzh',
+      info: 'العنوان: TMcCwQT1efKyemptLtrcp8xTrbhGuT1dzh — الشبكة: TRC20 فقط',
+      qr: 'assets/usdt-qr.png',
+      note: 'أرسل فقط USDT على شبكة TRON (TRC20) لتجنب ضياع الرصيد.'
+    }
+  };
+  let topupMethod = 'sham_cash';
+
+  function switchTopup(method) {
+    topupMethod = method;
+    const m = TOPUP_METHODS[method];
+    document.getElementById('topup-details').innerHTML = `
+      <strong>${m.title}</strong>
+      <div class="muted" style="margin:4px 0;word-break:break-all">${m.info}</div>
+      <button type="button" class="sec" onclick="copyTopupAddress()" style="margin:6px 0">نسخ العنوان / المعرّف</button>
+      <img class="qr" src="${m.qr}" alt="${m.title}" onerror="this.style.display='none'" />
+      <div class="muted">${m.note}</div>
+    `;
+  }
+
+  function copyTopupAddress() {
+    const addr = TOPUP_METHODS[topupMethod].address;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(addr).catch(() => {});
+    }
+    document.getElementById('topup-msg').textContent = 'تم نسخ بيانات الاستلام.';
+  }
+
+  async function refreshProfile() {
+    const { data: { user } } = await sb.auth.getUser();
+    if (!user) {
+      document.getElementById('session-info').textContent = 'غير مسجّل دخول';
+      document.getElementById('admin-card').style.display = 'none';
+      return;
+    }
+    document.getElementById('session-info').textContent = user.email;
+    const { data, error } = await sb.from('profiles').select('*').eq('id', user.id).single();
+    if (!error && data) {
+      document.getElementById('acc-code').textContent = data.account_code ?? '—';
+      document.getElementById('acc-coins').textContent = data.coins ?? 0;
+      document.getElementById('acc-gems').textContent = data.gems ?? 0;
+      document.getElementById('admin-card').style.display =
+        (data.role === 'admin' || String(data.account_code) === '100') ? 'block' : 'none';
+    }
+  }
+
+  async function signIn() {
+    const email = document.getElementById('email').value.trim();
+    const password = document.getElementById('password').value;
+    const { error } = await sb.auth.signInWithPassword({ email, password });
+    document.getElementById('auth-msg').textContent = error ? error.message : 'تم تسجيل الدخول.';
+    refreshProfile();
+  }
+
+  async function signUp() {
+    const email = document.getElementById('email').value.trim();
+    const password = document.getElementById('password').value;
+    const { error } = await sb.auth.signUp({ email, password });
+    document.getElementById('auth-msg').textContent = error ? error.message : 'تم إنشاء الحساب؛ تحقق من بريدك إذا لزم.';
+    refreshProfile();
+  }
+
+  async function signOut() {
+    await sb.auth.signOut();
+    refreshProfile();
+  }
+
+  async function spinSlot() {
+    const p_bet = Number(document.getElementById('bet').value);
+    const p_multiplier = Number(document.getElementById('multiplier').value);
+    const { data, error } = await sb.rpc('spin_slot_secure', { p_bet, p_multiplier });
+    document.getElementById('spin-msg').textContent = error ? error.message : JSON.stringify(data);
+    refreshProfile();
+  }
+
+  function submitTopupRef() {
+    const ref = document.getElementById('topup-ref').value.trim();
+    document.getElementById('topup-msg').textContent = ref
+      ? `تم تسجيل المرجع (${topupMethod}): ${ref}. بانتظار تأكيد الإدارة (100).`
+      : 'اكتب رقم العملية أو TxID أولاً.';
+  }
+
+  async function requestWithdraw() {
+    const p_amount = Number(document.getElementById('wd-amount').value);
+    const p_method = document.getElementById('wd-method').value;
+    const p_wallet_address = document.getElementById('wd-wallet').value.trim();
+    const file = document.getElementById('wd-barcode').files[0];
+    let p_barcode_url = null;
+
+    const { data: { user } } = await sb.auth.getUser();
+    if (!user) { document.getElementById('wd-msg').textContent = 'سجّل الدخول أولاً.'; return; }
+
+    if (file) {
+      const path = `${user.id}/${Date.now()}-${file.name}`;
+      const up = await sb.storage.from('withdraw-barcodes').upload(path, file, { upsert: false });
+      if (up.error) { document.getElementById('wd-msg').textContent = up.error.message; return; }
+      p_barcode_url = path;
+    }
+
+    const { data, error } = await sb.rpc('request_withdrawal_secure', {
+      p_amount, p_method, p_wallet_address, p_barcode_url
+    });
+    document.getElementById('wd-msg').textContent = error ? error.message : JSON.stringify(data);
+    refreshProfile();
+  }
+
+  async function adminTopup() {
+    const p_target_code = document.getElementById('target-code').value.trim();
+    const p_coins = Number(document.getElementById('topup-coins').value);
+    const { data, error } = await sb.rpc('admin_or_agent_topup', { p_target_code, p_coins });
+    document.getElementById('admin-msg').textContent = error ? error.message : JSON.stringify(data);
+  }
+
+  async function reviewWithdraw(p_approve) {
+    const p_tx_code = document.getElementById('wd-code').value.trim();
+    const p_note = document.getElementById('wd-note').value.trim();
+    const { data, error } = await sb.rpc('admin_review_withdrawal', { p_tx_code, p_approve, p_note });
+    document.getElementById('admin-msg').textContent = error ? error.message : JSON.stringify(data);
+  }
+
+  switchTopup('sham_cash');
+  refreshProfile();
+</script>
+</body>
+</html>
