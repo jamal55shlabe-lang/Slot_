@@ -3,179 +3,80 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ليالي شام للسلوت — كليوباترا 4×4</title>
+  <title>ليالي شام للسلوت</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
-    :root { --bg:#0c0b12; --card:#171624; --gold:#d4af37; --gold2:#ffe694; --text:#f5f5fa; --muted:#9ea3b8; }
-    * { box-sizing:border-box; font-family:system-ui,-apple-system,sans-serif; }
-    body { margin:0; background:radial-gradient(circle at top,#2b200b,var(--bg) 55%); color:var(--text); padding:14px; }
-    .wrap { max-width:600px; margin:0 auto; display:grid; gap:12px; }
-    .card { background:var(--card); border:1px solid #2e2c44; border-radius:16px; padding:14px; }
-    .brand { display:flex; align-items:center; gap:12px; }
-    .brand img { width:54px; height:54px; border-radius:14px; object-fit:cover; border:1.5px solid var(--gold); }
-    .badge { display:inline-block; padding:3px 9px; border-radius:999px; font-size:11px; font-weight:700; background:#2e250e; color:var(--gold2); border:1px solid #755d1c; }
-    .row { display:flex; gap:8px; flex-wrap:wrap; }
-    input, select, button { width:100%; padding:11px 12px; border-radius:11px; border:1px solid #3a3854; background:#0f0e18; color:var(--text); }
-    button { background:linear-gradient(135deg,var(--gold),#b38b1d); color:#111; font-weight:800; border:none; cursor:pointer; }
-    button.sec { background:#242338; color:var(--text); border:1px solid #3e3c5a; font-weight:600; }
-    button.oauth { background:#1b2236; color:#fff; border:1px solid #384970; }
-    button.active { outline:2px solid var(--gold); background:#312810; color:var(--gold2); }
-    .nav { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; }
-    .stats { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; text-align:center; }
-    .stat { background:#0f0e18; padding:9px; border-radius:11px; border:1px solid #29273d; }
-    .game-switch { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px; }
-    .grid-4x4 { display:grid; grid-template-columns:repeat(4,1fr); gap:7px; background:#09080f; border:2px solid var(--gold); border-radius:16px; padding:10px; margin-bottom:10px; }
-    .grid-3x3 { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; background:#09080f; border:2px solid var(--gold); border-radius:16px; padding:12px; margin-bottom:10px; }
-    .cell { height:68px; border-radius:11px; background:linear-gradient(180deg,#201d33,#11101b); border:1px solid #443919; display:flex; align-items:center; justify-content:center; font-size:30px; user-select:none; }
-    .cell.spin { animation:pop .14s infinite alternate; border-color:var(--gold2); }
-    @keyframes pop { from{transform:scale(.96)} to{transform:scale(1.03)} }
-    .box { background:#0f0e18; border:1px solid #2a283f; border-radius:12px; padding:10px; margin-bottom:10px; }
-    .list { display:grid; gap:6px; max-height:200px; overflow:auto; }
-    .item { background:#151422; border:1px solid #2d2b45; border-radius:10px; padding:8px 10px; font-size:12px; display:flex; justify-content:space-between; gap:8px; }
-    .msg { font-size:13px; color:var(--gold2); min-height:18px; margin-top:8px; word-break:break-word; }
-    .muted { color:var(--muted); font-size:12px; }
-    .app-stack { display:grid; gap:12px; }
+    body{margin:0;background:#0e0d14;color:#f5f5fa;font-family:system-ui,sans-serif;padding:14px}
+    .wrap{max-width:560px;margin:0 auto;display:grid;gap:12px}
+    .card{background:#181724;border:1px solid #2e2c44;border-radius:14px;padding:14px}
+    .row{display:flex;gap:8px;flex-wrap:wrap}
+    input,button{width:100%;padding:10px;border-radius:10px;border:1px solid #3a3854;background:#0e0d16;color:#fff}
+    button{background:#d4af37;color:#111;font-weight:700;border:none;cursor:pointer}
+    button.sec{background:#28263b;color:#fff;border:1px solid #3e3c5a}
+    .grid{display:grid;gap:8px;margin-bottom:10px}
+    .g4{grid-template-columns:repeat(4,1fr)}
+    .cell{height:64px;display:flex;align-items:center;justify-content:center;font-size:28px;background:#0b0a12;border:1px solid #443919;border-radius:10px}
+    .msg{color:#ffe694;font-size:13px;margin-top:8px;min-height:18px}
+    .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center}
+    .stat{background:#0e0d16;padding:8px;border-radius:10px}
   </style>
 </head>
 <body>
 <div class="wrap">
-  <div class="card brand">
-    <img src="assets/logo.png" alt="ليالي شام للسلوت" onerror="this.src='assets/icon-192.png'" />
-    <div style="flex:1">
-      <div class="row" style="align-items:center;justify-content:space-between">
-        <h2 style="margin:0;font-size:18px">ليالي شام للسلوت</h2>
-        <span class="badge" id="role-badge">زائر</span>
-      </div>
-      <div class="muted" id="session-info">غير مسجّل دخول</div>
-    </div>
-  </div>
-
-  <!-- شاشة الدخول -->
-  <div class="card" id="auth-screen">
-    <h3 style="margin:0 0 8px">تسجيل الدخول</h3>
-    <div class="row" style="margin-bottom:10px">
-      <button type="button" class="oauth" onclick="signInOAuth('google')">دخول عبر Google</button>
-      <button type="button" class="oauth" onclick="signInOAuth('facebook')">دخول عبر Facebook</button>
-    </div>
+  <div class="card" id="auth-box">
+    <h3>دخول / إنشاء حساب (ID يبدأ من 10000)</h3>
     <div class="row" style="margin-bottom:8px">
-      <input id="email" type="text" placeholder="رمز الحساب (مثل 100) أو البريد الإلكتروني" autocomplete="username" />
-      <input id="password" type="password" placeholder="كلمة المرور" autocomplete="current-password" />
+      <input id="auth-id" type="text" placeholder="الرمز (100 للأدمن أو البريد)" />
+      <input id="auth-pass" type="password" placeholder="كلمة المرور" />
     </div>
     <div class="row">
-      <button type="button" onclick="signIn()">دخول</button>
-      <button type="button" class="sec" onclick="signUp()">حساب جديد</button>
+      <button onclick="login()">دخول</button>
+      <button class="sec" onclick="registerUser()">إنشاء حساب</button>
     </div>
     <div class="msg" id="auth-msg"></div>
   </div>
 
-  <!-- التطبيق -->
-  <div id="app-screen" class="app-stack" style="display:none">
-    <div class="card stats">
-      <div class="stat"><div class="muted">الرمز</div><strong id="acc-code">—</strong></div>
-      <div class="stat"><div class="muted">كوينز</div><strong id="acc-coins">0</strong></div>
-      <div class="stat"><div class="muted">ألماس</div><strong id="acc-gems">0</strong></div>
-      <div class="stat"><div class="muted">الرصيد</div><strong id="acc-open">مقيّد</strong></div>
+  <div class="card" id="app-box" style="display:none">
+    <div class="stats" style="margin-bottom:10px">
+      <div class="stat"><div>ID</div><strong id="p-code">-</strong></div>
+      <div class="stat"><div>وكيل</div><strong id="p-agent">-</strong></div>
+      <div class="stat"><div>كوينز</div><strong id="p-coins">0</strong></div>
+      <div class="stat"><div>ألماس</div><strong id="p-gems">0</strong></div>
     </div>
 
-    <div class="card nav">
-      <button type="button" class="sec active" id="nav-games" onclick="showTab('games')">الألعاب</button>
-      <button type="button" class="sec" id="nav-topup" onclick="showTab('topup')">الشحن والوكلاء</button>
-      <button type="button" class="sec" id="nav-wd" onclick="showTab('wd')">السحب</button>
-      <button type="button" class="sec" id="nav-admin" style="display:none" onclick="showTab('admin')">الإدارة</button>
+    <div class="grid g4" id="cleo-board"></div>
+    <div class="row" style="margin-bottom:8px">
+      <input id="bet" type="number" min="1" value="10" placeholder="الرهان" />
+      <button onclick="spinCleo()">دوران كليوباترا 4×4</button>
     </div>
+    <div class="msg" id="game-msg"></div>
 
-    <!-- الألعاب -->
-    <div class="card" id="tab-games">
-      <div class="game-switch">
-        <button type="button" class="active" id="g-cleopatra" onclick="switchGame('cleopatra')">كليوباترا 4×4</button>
-        <button type="button" class="sec" id="g-classic" onclick="switchGame('classic')">سلوت كلاسيك 3×3</button>
-      </div>
-      <div id="board-wrap"></div>
+    <hr style="border-color:#2e2c44;margin:14px 0" />
+    <h4>شحن مستخدم (يخصم من الوكيل / مفتوح للأدمن)</h4>
+    <div class="row" style="margin-bottom:8px">
+      <input id="topup-target" type="text" placeholder="ID المستخدم (مثل 10000)" />
+      <input id="topup-coins" type="number" min="1" placeholder="كوينز" />
+      <input id="topup-gems" type="number" min="0" value="0" placeholder="ربح ألماس" />
+    </div>
+    <button onclick="topupUser()">تنفيذ الشحن</button>
+    <div class="msg" id="topup-msg"></div>
+
+    <div id="admin-panel" style="display:none">
+      <hr style="border-color:#2e2c44;margin:14px 0" />
+      <h4>إدارة الأدمن 100</h4>
       <div class="row" style="margin-bottom:8px">
-        <input id="bet" type="number" min="1" value="20" placeholder="قيمة الرهان" />
-        <select id="multiplier">
-          <option value="1">مضاعف 1x</option>
-          <option value="2">مضاعف 2x</option>
-          <option value="5">مضاعف 5x</option>
-          <option value="10">مضاعف 10x</option>
-        </select>
+        <input id="agent-target" type="text" placeholder="ID الحساب لتعيينه وكيل (222+)" />
+        <button class="sec" onclick="assignAgent()">تعيين وكيل</button>
       </div>
-      <button type="button" id="spin-btn" onclick="spinGame()">دوران</button>
-      <div class="msg" id="spin-msg"></div>
-    </div>
-
-    <!-- الشحن والوكلاء -->
-    <div class="card" id="tab-topup" style="display:none">
-      <h3 style="margin:0 0 8px">قنوات الشحن الرسمية</h3>
-      <div class="box">
-        <div><strong>شام كاش:</strong> <span class="muted">019d74f6f7fa7a74f863041647495fc8</span></div>
-        <div style="margin-top:4px"><strong>USDT TRC20:</strong> <span class="muted">TMcCwQT1efKyemptLtrcp8xTrbhGuT1dzh</span></div>
-      </div>
-      <h4 style="margin:8px 0 6px">وكلاء الشحن المعتمدون</h4>
-      <div class="list" id="agents-list"></div>
-      <input id="topup-ref" type="text" placeholder="رقم العملية / TxID / اسم الوكيل" style="margin-top:8px" />
-      <button type="button" style="margin-top:8px" onclick="submitTopupRef()">إرسال مرجع الشحن</button>
-      <div class="msg" id="topup-msg"></div>
-    </div>
-
-    <!-- السحب -->
-    <div class="card" id="tab-wd" style="display:none">
-      <h3 style="margin:0 0 8px">طلب سحب (WD)</h3>
       <div class="row" style="margin-bottom:8px">
-        <input id="wd-amount" type="number" min="1" placeholder="المبلغ" />
-        <select id="wd-method">
-          <option value="sham_cash">شام كاش</option>
-          <option value="usdt">USDT TRC20</option>
-        </select>
-      </div>
-      <input id="wd-wallet" type="text" placeholder="عنوان المحفظة أو الحساب" style="margin-bottom:8px" />
-      <button type="button" onclick="requestWithdraw()">إرسال طلب السحب</button>
-      <div class="msg" id="wd-msg"></div>
-    </div>
-
-    <!-- لوحة الإدارة -->
-    <div class="card" id="tab-admin" style="display:none">
-      <h3 style="margin:0 0 8px">إدارة الكوينز والوكلاء والرصيد المفتوح</h3>
-
-      <div class="box">
-        <div class="muted" style="margin-bottom:6px">شحن كوينز مباشر لحساب لاعب/وكيل</div>
-        <div class="row" style="margin-bottom:8px">
-          <input id="target-code" type="text" placeholder="رمز الحساب (مثل 101)" />
-          <input id="topup-coins" type="number" min="1" placeholder="عدد الكوينز" />
-        </div>
-        <button type="button" onclick="adminTopupCoins()">شحن الكوينز وتسجيل السجل</button>
-      </div>
-
-      <div class="box">
-        <div class="muted" style="margin-bottom:6px">تعيين / تحديث وكيل شحن</div>
-        <div class="row" style="margin-bottom:8px">
-          <input id="agent-code" type="text" placeholder="رمز الوكيل" />
-          <input id="agent-name" type="text" placeholder="اسم الوكيل / المنطقة" />
-        </div>
-        <input id="agent-note" type="text" placeholder="ملاحظة الدفع أو الواتساب" style="margin-bottom:8px" />
-        <button type="button" onclick="saveAgent()">حفظ / تعيين وكيل</button>
-      </div>
-
-      <div class="box">
-        <div class="muted" style="margin-bottom:6px">تفعيل أو إيقاف الرصيد المفتوح لحساب</div>
-        <div class="row" style="margin-bottom:8px">
-          <input id="open-code" type="text" placeholder="رمز الحساب (مثل 100)" />
-          <select id="open-state">
-            <option value="true">مفتوح (∞)</option>
-            <option value="false">مقيّد برصيد</option>
-          </select>
-        </div>
-        <button type="button" class="sec" onclick="setOpenBalance()">تحديث حالة الرصيد</button>
-      </div>
-
-      <div class="box">
-        <div class="muted" style="margin-bottom:6px">آخر حركات الكوينز</div>
-        <div class="list" id="ledger-list"></div>
+        <input id="grant-agent-code" type="text" placeholder="ID الوكيل" />
+        <input id="grant-agent-coins" type="number" min="1" placeholder="إضافة كوينز للوكيل" />
+        <button onclick="grantAgentCoins()">إضافة رصيد</button>
       </div>
       <div class="msg" id="admin-msg"></div>
     </div>
 
-    <button type="button" class="sec" onclick="signOut()">تسجيل الخروج</button>
+    <button class="sec" style="margin-top:12px" onclick="logout()">خروج</button>
   </div>
 </div>
 
@@ -184,234 +85,92 @@
   const SUPABASE_KEY = 'sb_publishable_uuP_ivX2K5a5ZXOdRMAT1Q_Tijvo3Pf';
   const ADMIN_UID = '1305dfff-11e6-4ed0-a74a-ad867b255b1c';
   const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  const SYMBOLS = ['👑','🏺','👁️','🐍','💎','📜','☀️','7️⃣'];
 
-  const CLEO_SYMBOLS = ['👑', '🏺', '👁️', '🐍', '💎', '📜', '☀️', '7️⃣'];
-  const CLASSIC_SYMBOLS = ['👑', '💎', '🍒', '🔔', '7️⃣', '⭐'];
+  function toEmail(v){
+    const s = v.trim().toLowerCase();
+    return s.includes('@') ? s : `${s}@layalisham.local`;
+  }
 
-  let currentGame = 'cleopatra';
-  let currentProfile = null;
-  let isAdminUser = false;
+  function renderCleo(){
+    const el = document.getElementById('cleo-board');
+    el.innerHTML = Array.from({length:16},(_,i)=>`<div class="cell" id="c${i}">${SYMBOLS[i%SYMBOLS.length]}</div>`).join('');
+  }
 
-  function normalizeAuthEmail(rawId) {
-    const cleaned = rawId.trim().toLowerCase();
-    if (!cleaned) return { error: 'أدخل الرمز أو البريد الإلكتروني.' };
-    if (cleaned.includes('@')) return { email: cleaned };
-    if (!/^[a-z0-9._-]+$/.test(cleaned)) {
-      return { error: 'استخدم رمزاً إنجليزياً/رقماً (مثل 100) أو بريداً حقيقياً.' };
+  async function login(){
+    const email = toEmail(document.getElementById('auth-id').value);
+    const password = document.getElementById('auth-pass').value;
+    const { error } = await sb.auth.signInWithPassword({ email, password });
+    document.getElementById('auth-msg').textContent = error ? error.message : 'تم الدخول';
+    await loadState();
+  }
+
+  async function registerUser(){
+    const email = toEmail(document.getElementById('auth-id').value);
+    const password = document.getElementById('auth-pass').value;
+    const { data, error } = await sb.auth.signUp({ email, password });
+    if (error) { document.getElementById('auth-msg').textContent = error.message; return; }
+    if (data?.user?.id) {
+      await sb.rpc('register_player_profile', { p_user_id: data.user.id });
     }
-    return { email: `${cleaned}@layalisham.local` };
+    document.getElementById('auth-msg').textContent = data?.session ? 'تم الإنشاء والدخول' : 'تم الإنشاء (فعّله من Auth إذا لزم)';
+    await loadState();
   }
 
-  function showTab(tab) {
-    ['games', 'topup', 'wd', 'admin'].forEach((t) => {
-      document.getElementById(`tab-${t}`).style.display = t === tab ? 'block' : 'none';
-      document.getElementById(`nav-${t}`).classList.toggle('active', t === tab);
-    });
-    if (tab === 'topup') loadAgents();
-    if (tab === 'admin') loadLedger();
-  }
-
-  function renderBoard() {
-    const wrap = document.getElementById('board-wrap');
-    if (currentGame === 'cleopatra') {
-      const cells = Array.from({ length: 16 }, (_, i) => `<div class="cell" id="c-${i}">${CLEO_SYMBOLS[i % CLEO_SYMBOLS.length]}</div>`).join('');
-      wrap.innerHTML = `<div class="grid-4x4">${cells}</div>`;
-    } else {
-      const cells = Array.from({ length: 9 }, (_, i) => `<div class="cell" id="c-${i}">${CLASSIC_SYMBOLS[i % CLASSIC_SYMBOLS.length]}</div>`).join('');
-      wrap.innerHTML = `<div class="grid-3x3">${cells}</div>`;
-    }
-  }
-
-  function switchGame(game) {
-    currentGame = game;
-    document.getElementById('g-cleopatra').classList.toggle('active', game === 'cleopatra');
-    document.getElementById('g-classic').classList.toggle('active', game === 'classic');
-    renderBoard();
-  }
-
-  async function refreshProfile() {
-    const { data: { user } } = await sb.auth.getUser();
-    const authScreen = document.getElementById('auth-screen');
-    const appScreen = document.getElementById('app-screen');
-    if (!user) {
-      document.getElementById('session-info').textContent = 'غير مسجّل دخول';
-      document.getElementById('role-badge').textContent = 'زائر';
-      authScreen.style.display = 'block';
-      appScreen.style.display = 'none';
-      return;
-    }
-
-    authScreen.style.display = 'none';
-    appScreen.style.display = 'grid';
-    document.getElementById('session-info').textContent = user.email;
-
-    const { data } = await sb.from('profiles').select('*').eq('id', user.id).maybeSingle();
-    currentProfile = data || { id: user.id, account_code: user.id === ADMIN_UID ? '100' : '—', coins: 0, gems: 0, role: 'user', open_balance: false };
-
-    isAdminUser = user.id === ADMIN_UID || user.email === '100@layalisham.local' || currentProfile.role === 'admin' || String(currentProfile.account_code) === '100';
-    const hasOpen = Boolean(currentProfile.open_balance || isAdminUser);
-
-    document.getElementById('acc-code').textContent = currentProfile.account_code || (isAdminUser ? '100' : '—');
-    document.getElementById('acc-coins').textContent = hasOpen ? '∞' : (currentProfile.coins ?? 0);
-    document.getElementById('acc-gems').textContent = currentProfile.gems ?? 0;
-    document.getElementById('acc-open').textContent = hasOpen ? 'مفتوح' : 'مقيّد';
-    document.getElementById('role-badge').textContent = isAdminUser ? 'أدمن (100)' : 'لاعب';
-    document.getElementById('nav-admin').style.display = isAdminUser ? 'block' : 'none';
-  }
-
-  async function signInOAuth(provider) {
-    const { error } = await sb.auth.signInWithOAuth({
-      provider,
-      options: { redirectTo: window.location.origin + window.location.pathname }
-    });
-    if (error) document.getElementById('auth-msg').textContent = error.message;
-  }
-
-  async function signIn() {
-    const norm = normalizeAuthEmail(document.getElementById('email').value);
-    const password = document.getElementById('password').value;
-    if (norm.error || !password) { document.getElementById('auth-msg').textContent = norm.error || 'أدخل كلمة المرور.'; return; }
-    const { error } = await sb.auth.signInWithPassword({ email: norm.email, password });
-    document.getElementById('auth-msg').textContent = error ? error.message : 'تم الدخول.';
-    await refreshProfile();
-  }
-
-  async function signUp() {
-    const norm = normalizeAuthEmail(document.getElementById('email').value);
-    const password = document.getElementById('password').value;
-    if (norm.error || password.length < 6) { document.getElementById('auth-msg').textContent = norm.error || 'كلمة المرور 6 أحرف فأكثر.'; return; }
-    const { data, error } = await sb.auth.signUp({ email: norm.email, password });
-    document.getElementById('auth-msg').textContent = error ? error.message : (data?.session ? 'تم إنشاء الحساب.' : 'تم الإنشاء؛ فعّله من Auth إذا لزم.');
-    await refreshProfile();
-  }
-
-  async function signOut() {
+  async function logout(){
     await sb.auth.signOut();
-    showTab('games');
-    await refreshProfile();
+    await loadState();
   }
 
-  async function spinGame() {
-    const btn = document.getElementById('spin-btn');
-    btn.disabled = true;
+  async function loadState(){
+    const { data:{ user } } = await sb.auth.getUser();
+    document.getElementById('auth-box').style.display = user ? 'none' : 'block';
+    document.getElementById('app-box').style.display = user ? 'block' : 'none';
+    if (!user) return;
+
+    await sb.rpc('register_player_profile', { p_user_id: user.id }).catch(()=>{});
+    const { data: prof } = await sb.from('profiles').select('*').eq('id', user.id).maybeSingle();
+    const { data: ag } = await sb.from('agents').select('agent_code,active').eq('profile_id', user.id).maybeSingle();
+
+    const isAdmin = user.id === ADMIN_UID || prof?.role === 'admin' || prof?.account_code === '100';
+    document.getElementById('p-code').textContent = prof?.account_code || '-';
+    document.getElementById('p-agent').textContent = ag?.active ? `#${ag.agent_code}` : '-';
+    document.getElementById('p-coins').textContent = (isAdmin || prof?.open_balance) ? '∞' : (prof?.coins ?? 0);
+    document.getElementById('p-gems').textContent = prof?.gems ?? 0;
+    document.getElementById('admin-panel').style.display = isAdmin ? 'block' : 'none';
+  }
+
+  async function spinCleo(){
     const bet = Math.max(1, Number(document.getElementById('bet').value || 10));
-    const mult = Number(document.getElementById('multiplier').value || 1);
-    const pool = currentGame === 'cleopatra' ? CLEO_SYMBOLS : CLASSIC_SYMBOLS;
-    const count = currentGame === 'cleopatra' ? 16 : 9;
-    const hasOpen = Boolean(currentProfile?.open_balance || isAdminUser);
-    const currentCoins = Number(currentProfile?.coins || 0);
-
-    if (!hasOpen && currentCoins < bet) {
-      document.getElementById('spin-msg').textContent = 'رصيد الكوينز غير كافٍ. اشحن من تبويب الشحن والوكلاء.';
-      btn.disabled = false;
-      return;
-    }
-
-    const cells = Array.from({ length: count }, (_, i) => document.getElementById(`c-${i}`));
-    cells.forEach((c) => c.classList.add('spin'));
-    const timer = setInterval(() => cells.forEach((c) => { c.textContent = pool[Math.floor(Math.random() * pool.length)]; }), 75);
-    await new Promise((r) => setTimeout(r, 700));
-    clearInterval(timer);
-
-    const result = Array.from({ length: count }, () => pool[Math.floor(Math.random() * pool.length)]);
-    cells.forEach((c, i) => { c.classList.remove('spin'); c.textContent = result[i]; });
-
-    const counts = {};
-    result.forEach((s) => { counts[s] = (counts[s] || 0) + 1; });
-    const maxMatch = Math.max(...Object.values(counts));
-    const win = maxMatch >= (currentGame === 'cleopatra' ? 4 : 3) ? bet * mult : 0;
-
-    if (!hasOpen && currentProfile?.id) {
-      const nextCoins = Math.max(0, currentCoins - bet + win);
-      await sb.from('profiles').update({ coins: nextCoins }).eq('id', currentProfile.id);
-      currentProfile.coins = nextCoins;
-    }
-
-    document.getElementById('spin-msg').textContent = win > 0
-      ? `فوز في ${currentGame === 'cleopatra' ? 'كليوباترا 4×4' : 'سلوت 3×3'}! الربح: ${win} كوينز`
-      : `لا يوجد تطابق كافٍ (${maxMatch} متشابه). الرهان: ${bet}`;
-
-    await refreshProfile();
-    btn.disabled = false;
+    const res = Array.from({length:16},()=>SYMBOLS[Math.floor(Math.random()*SYMBOLS.length)]);
+    res.forEach((s,i)=>document.getElementById(`c${i}`).textContent = s);
+    document.getElementById('game-msg').textContent = `تم الدوران برهان ${bet}`;
   }
 
-  async function loadAgents() {
-    const { data } = await sb.from('agents').select('*').eq('active', true).order('created_at', { ascending: false });
-    const box = document.getElementById('agents-list');
-    if (!data || !data.length) {
-      box.innerHTML = '<div class="item"><span class="muted">لا يوجد وكلاء مضافون بعد.</span></div>';
-      return;
-    }
-    box.innerHTML = data.map((a) => `<div class="item"><div><strong>${a.agent_name}</strong> <span class="muted">(#${a.account_code})</span><div class="muted">${a.payment_note || ''}</div></div><span>معتمد</span></div>`).join('');
+  async function topupUser(){
+    const p_target_code = document.getElementById('topup-target').value.trim();
+    const p_coins = Number(document.getElementById('topup-coins').value || 0);
+    const p_profit_gems = Number(document.getElementById('topup-gems').value || 0);
+    const { error } = await sb.rpc('agent_topup_user', { p_target_code, p_coins, p_profit_gems });
+    document.getElementById('topup-msg').textContent = error ? error.message : 'تم الشحن والخصم/الإضافة';
+    await loadState();
   }
 
-  function submitTopupRef() {
-    const ref = document.getElementById('topup-ref').value.trim();
-    document.getElementById('topup-msg').textContent = ref ? `تم إرسال المرجع: ${ref} للمراجعة.` : 'أدخل رقم العملية أولاً.';
+  async function assignAgent(){
+    const p_target_code = document.getElementById('agent-target').value.trim();
+    const { data, error } = await sb.rpc('assign_agent_by_code', { p_target_code });
+    document.getElementById('admin-msg').textContent = error ? error.message : `تم تعيين الوكيل برقم ${data}`;
   }
 
-  async function requestWithdraw() {
-    const amount = Number(document.getElementById('wd-amount').value || 0);
-    const method = document.getElementById('wd-method').value;
-    const wallet = document.getElementById('wd-wallet').value.trim();
-    if (!amount || !wallet) { document.getElementById('wd-msg').textContent = 'أدخل المبلغ والعنوان.'; return; }
-    const { error } = await sb.rpc('request_withdrawal_secure', { p_amount: amount, p_method: method, p_wallet_address: wallet, p_barcode_url: null });
-    document.getElementById('wd-msg').textContent = error ? `تم تسجيل الطلب محلياً/تنبيه: ${error.message}` : 'تم إرسال طلب السحب.';
+  async function grantAgentCoins(){
+    const p_agent_account_code = document.getElementById('grant-agent-code').value.trim();
+    const p_coins = Number(document.getElementById('grant-agent-coins').value || 0);
+    const { error } = await sb.rpc('admin_grant_agent_coins', { p_agent_account_code, p_coins });
+    document.getElementById('admin-msg').textContent = error ? error.message : 'تمت إضافة الكوينز للوكيل';
   }
 
-  async function adminTopupCoins() {
-    const target = document.getElementById('target-code').value.trim();
-    const coins = Number(document.getElementById('topup-coins').value || 0);
-    if (!target || coins <= 0) { document.getElementById('admin-msg').textContent = 'أدخل رمز الحساب وعدد الكوينز.'; return; }
-
-    const { data: prof } = await sb.from('profiles').select('id,coins').eq('account_code', target).maybeSingle();
-    if (prof) {
-      await sb.from('profiles').update({ coins: Number(prof.coins || 0) + coins }).eq('id', prof.id);
-    }
-    await sb.from('coin_ledger').insert({
-      actor_code: String(currentProfile?.account_code || '100'),
-      target_code: target,
-      action_type: 'admin_topup',
-      amount: coins,
-      note: 'شحن مباشر من الإدارة'
-    });
-    document.getElementById('admin-msg').textContent = `تم شحن ${coins} كوينز للحساب #${target}.`;
-    await loadLedger();
-    await refreshProfile();
-  }
-
-  async function saveAgent() {
-    const code = document.getElementById('agent-code').value.trim();
-    const name = document.getElementById('agent-name').value.trim();
-    const note = document.getElementById('agent-note').value.trim();
-    if (!code || !name) { document.getElementById('admin-msg').textContent = 'أدخل رمز الوكيل واسمه.'; return; }
-    const { error } = await sb.from('agents').upsert({ account_code: code, agent_name: name, payment_note: note, active: true });
-    document.getElementById('admin-msg').textContent = error ? error.message : `تم تعيين الوكيل ${name} (#${code}).`;
-    await loadAgents();
-  }
-
-  async function setOpenBalance() {
-    const code = document.getElementById('open-code').value.trim();
-    const openBalance = document.getElementById('open-state').value === 'true';
-    if (!code) { document.getElementById('admin-msg').textContent = 'أدخل رمز الحساب.'; return; }
-    const { error } = await sb.from('profiles').update({ open_balance: openBalance }).eq('account_code', code);
-    document.getElementById('admin-msg').textContent = error ? error.message : `تم تحديث حالة الرصيد للحساب #${code}.`;
-    await refreshProfile();
-  }
-
-  async function loadLedger() {
-    const { data } = await sb.from('coin_ledger').select('*').order('created_at', { ascending: false }).limit(15);
-    const box = document.getElementById('ledger-list');
-    if (!data || !data.length) {
-      box.innerHTML = '<div class="item"><span class="muted">لا توجد حركات بعد.</span></div>';
-      return;
-    }
-    box.innerHTML = data.map((r) => `<div class="item"><span>#${r.target_code} (${r.action_type})</span><strong>+${r.amount}</strong></div>`).join('');
-  }
-
-  sb.auth.onAuthStateChange(() => { refreshProfile(); });
-  renderBoard();
-  refreshProfile();
+  renderCleo();
+  loadState();
 </script>
 </body>
 </html>
