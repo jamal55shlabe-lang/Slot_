@@ -17,6 +17,7 @@
     input, select, button { width:100%; padding:11px; border-radius:10px; border:1px solid #38384f; background:#101018; color:var(--text); }
     button { background:var(--gold); color:#111; font-weight:700; border:none; cursor:pointer; }
     button.sec { background:#252538; color:var(--text); border:1px solid #3c3c56; }
+    button.oauth { background:#1d2436; color:#fff; border:1px solid #3a496b; }
     button.active { outline:2px solid var(--gold); background:#2d291b; color:#ffe694; }
     .nav { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; }
     .tabs { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px; }
@@ -41,10 +42,17 @@
 
   <!-- شاشة الدخول المنعزلة -->
   <div class="card" id="auth-screen">
-    <h3 style="margin:0 0 8px">الدخول أو إنشاء حساب</h3>
+    <h3 style="margin:0 0 8px">تسجيل الدخول</h3>
+
+    <div class="row" style="margin-bottom:10px">
+      <button type="button" class="oauth" onclick="signInOAuth('google')">دخول عبر Google</button>
+      <button type="button" class="oauth" onclick="signInOAuth('facebook')">دخول عبر Facebook</button>
+    </div>
+
+    <div class="muted" style="margin-bottom:8px;text-align:center">أو دخول الإدارة / الحساب بالرمز أو البريد</div>
     <div class="row" style="margin-bottom:8px">
-      <input id="email" type="text" placeholder="رمز الحساب (مثل 100) أو البريد الإلكتروني" autocomplete="username" />
-      <input id="password" type="password" placeholder="كلمة المرور (6 أحرف فأكثر)" autocomplete="current-password" />
+      <input id="email" type="text" placeholder="رمز الحساب (مثل 100) أو البريد" autocomplete="username" />
+      <input id="password" type="password" placeholder="كلمة المرور" autocomplete="current-password" />
     </div>
     <div class="row">
       <button type="button" onclick="signIn()">دخول</button>
@@ -205,6 +213,14 @@
       const isAdmin = data.role === 'admin' || String(data.account_code) === '100';
       document.getElementById('nav-admin').style.display = isAdmin ? 'block' : 'none';
     }
+  }
+
+  async function signInOAuth(provider) {
+    const { error } = await sb.auth.signInWithOAuth({
+      provider,
+      options: { redirectTo: window.location.origin + window.location.pathname }
+    });
+    if (error) document.getElementById('auth-msg').textContent = error.message;
   }
 
   async function signIn() {
