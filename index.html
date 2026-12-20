@@ -4,12 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ليالي شام للسلوت</title>
-
-  <link rel="manifest" href="manifest.json" />
-  <meta name="theme-color" content="#d4af37" />
-  <link rel="icon" type="image/png" href="assets/icon-192.png" />
-  <link rel="apple-touch-icon" href="assets/icon-192.png" />
-
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root { --bg:#0d0d12; --card:#171722; --gold:#d4af37; --text:#f4f4f8; --muted:#9aa0b2; }
@@ -26,4 +20,283 @@
     button.active { outline:2px solid var(--gold); background:#2d291b; color:#ffe694; }
     .nav { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; }
     .tabs { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px; }
-    .qr { max-width:190px; border-radius:10px; display:block; margin:8
+    .qr { max-width:190px; border-radius:10px; display:block; margin:8px auto; border:1px solid #333; background:#fff; padding:4px; }
+    .stats { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; text-align:center; }
+    .stat { background:#101018; padding:10px; border-radius:10px; border:1px solid #262638; }
+    .msg { font-size:13px; color:#ffd86b; min-height:18px; margin-top:8px; word-break:break-word; }
+    .muted { color:var(--muted); font-size:12px; }
+    .app-stack { display:grid; gap:12px; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="card brand">
+    <img src="assets/logo.png" alt="شعار ليالي شام للسلوت" onerror="this.src='assets/icon-192.png'" />
+    <div>
+      <h2 style="margin:0;font-size:18px">ليالي شام للسلوت</h2>
+      <div class="muted" id="session-info">غير مسجّل دخول</div>
+    </div>
+  </div>
+
+  <!-- شاشة الدخول المنعزلة -->
+  <div class="card" id="auth-screen">
+    <h3 style="margin:0 0 8px">الدخول أو إنشاء حساب</h3>
+    <div class="row" style="margin-bottom:8px">
+      <input id="email" type="text" placeholder="رمز الحساب (مثل 100) أو البريد الإلكتروني" autocomplete="username" />
+      <input id="password" type="password" placeholder="كلمة المرور (6 أحرف فأكثر)" autocomplete="current-password" />
+    </div>
+    <div class="row">
+      <button type="button" onclick="signIn()">دخول</button>
+      <button type="button" class="sec" onclick="signUp()">حساب جديد</button>
+    </div>
+    <div class="msg" id="auth-msg"></div>
+  </div>
+
+  <!-- التطبيق الرئيسي (مخفي تماماً قبل الدخول) -->
+  <div id="app-screen" class="app-stack" style="display:none">
+    <div class="card stats">
+      <div class="stat"><div class="muted">الرمز</div><strong id="acc-code">—</strong></div>
+      <div class="stat"><div class="muted">كوينز</div><strong id="acc-coins">0</strong></div>
+      <div class="stat"><div class="muted">ألماس</div><strong id="acc-gems">0</strong></div>
+    </div>
+
+    <div class="card nav">
+      <button type="button" class="sec active" id="nav-slot" onclick="showTab('slot')">السلوت</button>
+      <button type="button" class="sec" id="nav-topup" onclick="showTab('topup')">الشحن</button>
+      <button type="button" class="sec" id="nav-wd" onclick="showTab('wd')">السحب</button>
+      <button type="button" class="sec" id="nav-admin" style="display:none" onclick="showTab('admin')">الإدارة</button>
+    </div>
+
+    <div class="card" id="tab-slot">
+      <h3 style="margin:0 0 8px">الدوران الآمن</h3>
+      <div class="row" style="margin-bottom:8px">
+        <input id="bet" type="number" min="1" value="10" placeholder="قيمة الرهان" />
+        <input id="multiplier" type="number" min="0" step="0.5" value="1" placeholder="المضاعف" />
+      </div>
+      <button type="button" onclick="spinSlot()">دوران (spin_slot_secure)</button>
+      <div class="msg" id="spin-msg"></div>
+    </div>
+
+    <div class="card" id="tab-topup" style="display:none">
+      <h3 style="margin:0 0 8px">شحن الرصيد</h3>
+      <div class="tabs">
+        <button type="button" class="sec" onclick="switchTopup('sham_cash')">شام كاش</button>
+        <button type="button" class="sec" onclick="switchTopup('usdt')">USDT</button>
+      </div>
+      <div id="topup-details"></div>
+      <input id="topup-ref" type="text" placeholder="رقم العملية أو TxID" style="margin-top:8px" />
+      <button type="button" style="margin-top:8px" onclick="submitTopupRef()">تأكيد إرسال المرجع</button>
+      <div class="msg" id="topup-msg"></div>
+    </div>
+
+    <div class="card" id="tab-wd" style="display:none">
+      <h3 style="margin:0 0 8px">طلب سحب (WD)</h3>
+      <div class="row" style="margin-bottom:8px">
+        <input id="wd-amount" type="number" min="1" placeholder="المبلغ" />
+        <select id="wd-method">
+          <option value="sham_cash">شام كاش</option>
+          <option value="usdt">USDT</option>
+        </select>
+      </div>
+      <input id="wd-wallet" type="text" placeholder="عنوان محفظتك أو حسابك" style="margin-bottom:8px" />
+      <input id="wd-barcode" type="file" accept="image/*" style="margin-bottom:8px" />
+      <button type="button" onclick="requestWithdraw()">إرسال طلب السحب</button>
+      <div class="msg" id="wd-msg"></div>
+    </div>
+
+    <div class="card" id="tab-admin" style="display:none">
+      <h3 style="margin:0 0 8px">إدارة الحساب (100)</h3>
+      <div class="row" style="margin-bottom:8px">
+        <input id="target-code" type="text" placeholder="رمز اللاعب المستهدف" />
+        <input id="topup-coins" type="number" min="1" placeholder="عدد الكوينز" />
+      </div>
+      <button type="button" onclick="adminTopup()" style="margin-bottom:12px">شحن لاعب (admin_or_agent_topup)</button>
+      <div class="row" style="margin-bottom:8px">
+        <input id="wd-code" type="text" placeholder="رقم السحب WD-..." />
+        <input id="wd-note" type="text" placeholder="ملاحظة المراجعة" />
+      </div>
+      <div class="row">
+        <button type="button" onclick="reviewWithdraw(true)">اعتماد السحب</button>
+        <button type="button" class="sec" onclick="reviewWithdraw(false)">رفض السحب</button>
+      </div>
+      <div class="msg" id="admin-msg"></div>
+    </div>
+
+    <button type="button" class="sec" onclick="signOut()">تسجيل الخروج</button>
+  </div>
+</div>
+
+<script>
+  const SUPABASE_URL = 'https://hsohgvhksalnryzzgegz.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_uuP_ivX2K5a5ZXOdRMAT1Q_Tijvo3Pf';
+  const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  const TOPUP_METHODS = {
+    sham_cash: {
+      title: 'حساب شام كاش الرسمي',
+      address: '019d74f6f7fa7a74f863041647495fc8',
+      info: 'معرّف/رمز الاستلام: 019d74f6f7fa7a74f863041647495fc8',
+      qr: 'assets/shamcash-qr.png',
+      note: 'أرسل مرجع العملية ثم انتظر تأكيد الإدارة (100).'
+    },
+    usdt: {
+      title: 'محفظة USDT الرسمية (TRON TRC20)',
+      address: 'TMcCwQT1efKyemptLtrcp8xTrbhGuT1dzh',
+      info: 'العنوان: TMcCwQT1efKyemptLtrcp8xTrbhGuT1dzh — الشبكة: TRC20 فقط',
+      qr: 'assets/usdt-qr.png',
+      note: 'أرسل فقط USDT على شبكة TRON (TRC20) لتجنب ضياع الرصيد.'
+    }
+  };
+  let topupMethod = 'sham_cash';
+
+  function normalizeAuthEmail(rawId) {
+    const cleaned = rawId.trim().toLowerCase();
+    return cleaned.includes('@') ? cleaned : `${cleaned}@layalisham.local`;
+  }
+
+  function showTab(tab) {
+    ['slot', 'topup', 'wd', 'admin'].forEach((t) => {
+      const el = document.getElementById(`tab-${t}`);
+      const nav = document.getElementById(`nav-${t}`);
+      if (el) el.style.display = t === tab ? 'block' : 'none';
+      if (nav) nav.classList.toggle('active', t === tab);
+    });
+  }
+
+  function switchTopup(method) {
+    topupMethod = method;
+    const m = TOPUP_METHODS[method];
+    document.getElementById('topup-details').innerHTML = `
+      <strong>${m.title}</strong>
+      <div class="muted" style="margin:4px 0;word-break:break-all">${m.info}</div>
+      <button type="button" class="sec" onclick="copyTopupAddress()" style="margin:6px 0">نسخ العنوان / المعرّف</button>
+      <img class="qr" src="${m.qr}" alt="${m.title}" onerror="this.style.display='none'" />
+      <div class="muted">${m.note}</div>
+    `;
+  }
+
+  function copyTopupAddress() {
+    navigator.clipboard?.writeText(TOPUP_METHODS[topupMethod].address).catch(() => {});
+    document.getElementById('topup-msg').textContent = 'تم نسخ بيانات الاستلام.';
+  }
+
+  async function refreshProfile() {
+    const { data: { user } } = await sb.auth.getUser();
+    const authScreen = document.getElementById('auth-screen');
+    const appScreen = document.getElementById('app-screen');
+
+    if (!user) {
+      document.getElementById('session-info').textContent = 'غير مسجّل دخول';
+      authScreen.style.display = 'block';
+      appScreen.style.display = 'none';
+      return;
+    }
+
+    authScreen.style.display = 'none';
+    appScreen.style.display = 'grid';
+    document.getElementById('session-info').textContent = user.email;
+
+    const { data } = await sb.from('profiles').select('*').eq('id', user.id).single();
+    if (data) {
+      document.getElementById('acc-code').textContent = data.account_code ?? '—';
+      document.getElementById('acc-coins').textContent = data.coins ?? 0;
+      document.getElementById('acc-gems').textContent = data.gems ?? 0;
+      const isAdmin = data.role === 'admin' || String(data.account_code) === '100';
+      document.getElementById('nav-admin').style.display = isAdmin ? 'block' : 'none';
+    }
+  }
+
+  async function signIn() {
+    const rawId = document.getElementById('email').value.trim();
+    const password = document.getElementById('password').value;
+    if (!rawId || !password) {
+      document.getElementById('auth-msg').textContent = 'أدخل الرمز أو البريد وكلمة المرور.';
+      return;
+    }
+    const { error } = await sb.auth.signInWithPassword({ email: normalizeAuthEmail(rawId), password });
+    document.getElementById('auth-msg').textContent = error ? error.message : 'تم تسجيل الدخول.';
+    await refreshProfile();
+  }
+
+  async function signUp() {
+    const rawId = document.getElementById('email').value.trim();
+    const password = document.getElementById('password').value;
+    if (!rawId || password.length < 6) {
+      document.getElementById('auth-msg').textContent = 'أدخل رمزاً أو بريداً وكلمة مرور 6 أحرف فأكثر.';
+      return;
+    }
+    const { data, error } = await sb.auth.signUp({ email: normalizeAuthEmail(rawId), password });
+    document.getElementById('auth-msg').textContent = error
+      ? error.message
+      : (data?.session ? 'تم إنشاء الحساب وتسجيل الدخول.' : 'تم إنشاء الحساب؛ فعّله من Supabase Auth إذا لزم.');
+    await refreshProfile();
+  }
+
+  async function signOut() {
+    await sb.auth.signOut();
+    showTab('slot');
+    await refreshProfile();
+  }
+
+  async function spinSlot() {
+    const { data, error } = await sb.rpc('spin_slot_secure', {
+      p_bet: Number(document.getElementById('bet').value),
+      p_multiplier: Number(document.getElementById('multiplier').value)
+    });
+    document.getElementById('spin-msg').textContent = error ? error.message : JSON.stringify(data);
+    await refreshProfile();
+  }
+
+  function submitTopupRef() {
+    const ref = document.getElementById('topup-ref').value.trim();
+    document.getElementById('topup-msg').textContent = ref
+      ? `تم تسجيل المرجع (${topupMethod}): ${ref}. بانتظار تأكيد الإدارة (100).`
+      : 'اكتب رقم العملية أو TxID أولاً.';
+  }
+
+  async function requestWithdraw() {
+    const file = document.getElementById('wd-barcode').files[0];
+    let p_barcode_url = null;
+    const { data: { user } } = await sb.auth.getUser();
+    if (!user) { document.getElementById('wd-msg').textContent = 'سجّل الدخول أولاً.'; return; }
+    if (file) {
+      const path = `${user.id}/${Date.now()}-${file.name}`;
+      const up = await sb.storage.from('withdraw-barcodes').upload(path, file, { upsert: false });
+      if (up.error) { document.getElementById('wd-msg').textContent = up.error.message; return; }
+      p_barcode_url = path;
+    }
+    const { data, error } = await sb.rpc('request_withdrawal_secure', {
+      p_amount: Number(document.getElementById('wd-amount').value),
+      p_method: document.getElementById('wd-method').value,
+      p_wallet_address: document.getElementById('wd-wallet').value.trim(),
+      p_barcode_url
+    });
+    document.getElementById('wd-msg').textContent = error ? error.message : JSON.stringify(data);
+    await refreshProfile();
+  }
+
+  async function adminTopup() {
+    const { data, error } = await sb.rpc('admin_or_agent_topup', {
+      p_target_code: document.getElementById('target-code').value.trim(),
+      p_coins: Number(document.getElementById('topup-coins').value)
+    });
+    document.getElementById('admin-msg').textContent = error ? error.message : JSON.stringify(data);
+  }
+
+  async function reviewWithdraw(p_approve) {
+    const { data, error } = await sb.rpc('admin_review_withdrawal', {
+      p_tx_code: document.getElementById('wd-code').value.trim(),
+      p_approve,
+      p_note: document.getElementById('wd-note').value.trim()
+    });
+    document.getElementById('admin-msg').textContent = error ? error.message : JSON.stringify(data);
+  }
+
+  sb.auth.onAuthStateChange(() => { refreshProfile(); });
+  switchTopup('sham_cash');
+  showTab('slot');
+  refreshProfile();
+</script>
+</body>
+</html>
